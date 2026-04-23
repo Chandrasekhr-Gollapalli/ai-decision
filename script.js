@@ -1,4 +1,4 @@
-const API_KEY = "";
+const API_KEY = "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";
 
 let chart = null;
 
@@ -32,13 +32,14 @@ Recommendation:
 
 Confidence:
 Score: XX%
-Explanation: ...
 
 Final Decision:
 YES / CAUTION / NO with reason
 `;
 
   try {
+    await new Promise(r => setTimeout(r, 800));
+
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -58,6 +59,7 @@ YES / CAUTION / NO with reason
     saveHistory(input);
 
   } catch (err) {
+    console.error(err);
     alert("API Error");
   }
 
@@ -96,24 +98,11 @@ function parseAndRender(text) {
     }
   });
 
-  // ===== FALLBACKS =====
-  if (!sections.recommendation)
-    sections.recommendation = "Proceed carefully with proper planning.";
-
-  if (!sections.confidence)
-    sections.confidence = "Score: 70% - Moderate confidence.";
-
-  const p = sections.pros.length;
-  const c = sections.cons.length;
-  const r = sections.risks.length;
-
-  const score = calculateScore(p, c, r);
-
-  if (!sections.decision) {
-    if (score > 70) sections.decision = "YES — strong positive indicators.";
-    else if (score > 50) sections.decision = "CAUTION — balanced but risky.";
-    else sections.decision = "NO — risks outweigh benefits.";
-  }
+  const score = calculateScore(
+    sections.pros.length,
+    sections.cons.length,
+    sections.risks.length
+  );
 
   document.getElementById("output").innerHTML = `
     ${renderList("✔ Pros", sections.pros, "green")}
@@ -123,12 +112,14 @@ function parseAndRender(text) {
     <div class="section blue"><b>💡 Recommendation</b><br>${sections.recommendation}</div>
     <div class="section blue"><b>📊 Confidence</b><br>${sections.confidence}</div>
     <div class="section blue"><b>🎯 Final Decision</b><br>${sections.decision}</div>
-
-    <button onclick="copyResult()">📋 Copy Result</button>
   `;
 
   updateScore(score);
-  drawChart(p, c, r);
+  drawChart(
+    sections.pros.length,
+    sections.cons.length,
+    sections.risks.length
+  );
 }
 
 // ================= HELPERS =================
@@ -167,41 +158,11 @@ function drawChart(p, c, r) {
     data: {
       labels: ["Pros", "Cons", "Risks"],
       datasets: [{
-        label: "Decision Analysis (%)",
-        data: [p * 10, c * 10, r * 10]
+        label: "Decision Analysis",
+        data: [p * 20, c * 20, r * 20]
       }]
-    },
-    options: {
-      scales: {
-        y: {
-          min: 0,
-          max: 100
-        }
-      }
     }
   });
-}
-
-// ================= CLEAR =================
-function clearAll() {
-  document.getElementById("inputText").value = "";
-  document.getElementById("output").innerHTML = "";
-  document.getElementById("scoreBox").classList.add("hidden");
-
-  // ✅ RESET DROPDOWN TO CAREER
-  document.getElementById("type").value = "Career";
-
-  if (chart) {
-    chart.destroy();
-    chart = null;
-  }
-}
-
-// ================= COPY =================
-function copyResult() {
-  const text = document.getElementById("output").innerText;
-  navigator.clipboard.writeText(text);
-  alert("Copied!");
 }
 
 // ================= HISTORY =================
@@ -221,9 +182,22 @@ function loadHistory() {
   history.slice(0, 5).forEach(item => {
     const li = document.createElement("li");
     li.innerText = item;
-    li.onclick = () => document.getElementById("inputText").value = item;
+    li.onclick = () => {
+      document.getElementById("inputText").value = item;
+    };
     list.appendChild(li);
   });
+}
+
+loadHistory();
+
+// ================= CLEAR =================
+function clearAll() {
+  document.getElementById("inputText").value = "";
+  document.getElementById("output").innerHTML = "";
+  document.getElementById("scoreBox").classList.add("hidden");
+
+  if (chart) chart.destroy();
 }
 
 loadHistory();
