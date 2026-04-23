@@ -1,4 +1,4 @@
-const API_KEY = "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";
+const API_KEY = "";
 
 let chart = null;
 
